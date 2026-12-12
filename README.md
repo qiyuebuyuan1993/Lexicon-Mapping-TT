@@ -6,6 +6,11 @@
 
 原作者 [The-Veridis-Lion](https://github.com/The-Veridis-Lion) · [原项目 GitHub](https://github.com/The-Veridis-Lion/Veridis-Rewrite) · [Discord](https://discord.com/channels/1134557553011998840/1488671923776000020)
 
+## 最近两版更新
+
+- 3.6.3 · 修复 TT 启动时提示 style.css 加载失败的问题。更新后请重新加载酒馆，已保存的解锁设置继续有效
+- 3.6.2 · 首次输入密码后记住解锁状态。同步酒馆设置后，其他设备可自动解锁。修复 AI 候选为空时的整句误删和版本说明排版，统一诊断按钮字号。
+
 ## 许可与版权
 
 本插件允许在**修改后**进行非商业性质的二次发布，但必须遵守以下规则：

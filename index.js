@@ -2,8 +2,8 @@
 import { extension_settings } from '../../../extensions.js';
 import * as host from '../../../../script.js';
 
-const version = '3.6.2';
-const digest = '1d2fea993d7e70344b9350c8261228eebd998098cfd190c28ef4bcc6dc52745b';
+const version = '3.6.3';
+const digest = '555e0b45528697f95db4f459ae9f3dd8cedb7d14c3618f437301e08aaa3c3126';
 const moduleUrl = import.meta.url;
 const utf8 = new TextEncoder();
 const icon = paths => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
