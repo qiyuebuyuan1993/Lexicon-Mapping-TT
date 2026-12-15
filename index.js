@@ -1,244 +1,206 @@
-// Lexicon Mapping TT · Veridis. See README.md for credit, terms and upstream links.
-import { extension_settings } from '../../../extensions.js';
+// 推敲 · Based on Veridis Rewrite by The-Veridis-Lion. Terms and original links in README.md.
+import * as extensions from '../../../extensions.js';
 import * as host from '../../../../script.js';
 
-const version = '3.6.5';
-const digest = '02451f227e0be444e7fa9b207024a5b8b3c7a3fcc7ad08f02f37c96585f7b2e3';
-const moduleUrl = import.meta.url;
-const utf8 = new TextEncoder();
-const icon = paths => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
-const eye = icon('<path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>');
-const closed = icon('<path d="M3 3l18 18M10 5q7-1 12 7l-3 4M6 6l-4 6q5 8 13 7M10 10a3 3 0 0 0 4 4"/>');
-const lock = icon('<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/>');
+const version='0.25.0', digest='81cbda6a4f6f2e1a8ad24021b2f5fec8e88ddaf2f991d3b424798300ca9ac257';
+const setting='lexiconMappingAccessV1';
+const utf8=new TextEncoder();
+const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
+const element=(tag,text)=>{
+    const el=document.createElement(tag);
+    if (text) el.textContent=text;
+    return el;
+};
 
-// This key grants access. Keep it in synced extension settings only, never in
-// presets, logs, diagnostics, URLs or the distributable. Never store the password.
-const setting = 'lexiconMappingAccessV1';
-const bytes = value => Uint8Array.from(atob(value), ch => ch.charCodeAt(0));
 async function remember(value) {
-    const previous = extension_settings[setting];
-    if (value) extension_settings[setting] = value;
-    else delete extension_settings[setting];
+    const settings=extensions.extension_settings, before=settings[setting];
+    if (value) settings[setting]=value;
+    else delete settings[setting];
     try {
-        if (typeof host.saveSettings === 'function') {
-            if (await host.saveSettings() === false) throw Error('save');
+        if (typeof host.saveSettings==='function') {
+            if (await host.saveSettings()===false) throw Error('save');
         } else host.saveSettingsDebounced();
     } catch (error) {
-        if (previous === undefined) delete extension_settings[setting];
-        else extension_settings[setting] = previous;
+        if (settings[setting]===(value || undefined)) {
+            if (before===undefined) delete settings[setting];
+            else settings[setting]=before;
+        }
         throw error;
     }
 }
 
-async function deriveAccess(password) {
-    const material = await crypto.subtle.importKey('raw', utf8.encode(password), 'PBKDF2', false, ['deriveBits']);
-    const bits = await crypto.subtle.deriveBits({
-        name: 'PBKDF2', hash: 'SHA-256', salt: bytes('swIPdh1wvbq4Q3dGTedVXg=='), iterations: 600000,
-    }, material, 256);
-    return btoa(String.fromCharCode(...new Uint8Array(bits)));
+async function derive(password) {
+    const key=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveBits']);
+    const raw=new Uint8Array(await crypto.subtle.deriveBits({
+        name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:bytes('swIPdh1wvbq4Q3dGTedVXg=='),
+    },key,256));
+    try { return btoa(String.fromCharCode(...raw)); }
+    finally { raw.fill(0); }
 }
 
-function addDeviceControl(remembered) {
-    const section = document.getElementById('blai-tools-version-section');
-    if (!section) return;
-    const control = document.createElement('button');
-    control.className = 'blai-tools-forget-device';
-    control.type = 'button';
-    control.disabled = !remembered;
-    control.textContent = remembered ? '取消自动解锁' : '设置未保存，下次打开需输入密码';
-    control.onclick = async () => {
-        if (!confirm('从酒馆设置中移除自动解锁凭据？下次打开需重新输入密码。同步设置后，其他设备也会受影响。')) return;
-        control.disabled = true;
-        try {
-            await remember(null);
-            control.textContent = '已取消，下次打开需输入密码';
-        } catch {
-            control.disabled = false;
-            control.textContent = '取消失败，点击重试';
-        }
-    };
-    section.append(control);
-}
-
-async function decrypt(access) {
-    if (!globalThis.crypto?.subtle) throw Error('crypto');
-    const response = await fetch(new URL('./payload.json?v=' + digest, moduleUrl), {cache:'no-store'});
-    if (!response.ok) throw Error('package');
-    const packet = await response.arrayBuffer();
-    const hash = await crypto.subtle.digest('SHA-256', packet);
-    if (Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('') !== digest) throw Error('package');
-    const data = JSON.parse(new TextDecoder().decode(packet));
-    const material = await crypto.subtle.importKey('raw', bytes(access), 'HKDF', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({
-        name:'HKDF', hash:'SHA-256', salt:bytes(data.salt), info:utf8.encode('Lexicon-Mapping-TT'),
-    }, material, {name:'AES-GCM',length:256}, false, ['decrypt']);
-    const algorithm = {name:'AES-GCM', iv:bytes(data.iv), additionalData:utf8.encode('Lexicon-Mapping-TT/' + version)};
-    let plain;
-    try { plain = await crypto.subtle.decrypt(algorithm, key, bytes(data.ciphertext)); }
+async function decrypt(value) {
+    const response=await fetch(new URL('./payload.json?v='+digest,import.meta.url),{cache:'no-store',redirect:'error'});
+    if (!response.ok) throw Error('download');
+    const data=await response.arrayBuffer();
+    const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+    if (Array.from(hash,n=>n.toString(16).padStart(2,'0')).join('')!==digest) throw Error('package');
+    const packet=JSON.parse(new TextDecoder().decode(data));
+    const raw=bytes(value);
+    const base=await crypto.subtle.importKey('raw',raw,'HKDF',false,['deriveKey']);
+    raw.fill(0);
+    const key=await crypto.subtle.deriveKey({
+        name:'HKDF',hash:'SHA-256',salt:bytes(packet.salt),info:utf8.encode('ST-TuiQiao'),
+    },base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const mode={name:'AES-GCM',iv:bytes(packet.iv),additionalData:utf8.encode('ST-TuiQiao/'+version)};
+    let body;
+    try { body=await crypto.subtle.decrypt(mode,key,bytes(packet.ciphertext)); }
     catch { throw Error('password'); }
-    try { return JSON.parse(new TextDecoder().decode(plain)); }
-    finally { new Uint8Array(plain).fill(0); }
+    try {
+        const bundle=JSON.parse(new TextDecoder().decode(body));
+        if (bundle.version!==version) throw Error('package');
+        return bundle;
+    } finally { new Uint8Array(body).fill(0); }
 }
 
 async function launch(bundle) {
-    const makeModule = text => URL.createObjectURL(new Blob([text], {type:'text/javascript'}));
-    const worker = makeModule(bundle.worker);
-    const assets = {url:moduleUrl, worker, html:bundle.html, logo:bundle.logo, wasm:bundle.wasm};
-    const code = bundle.code.replace(/"lmhost:([.\/\w-]+)"/g, (_, path) => JSON.stringify(new URL(path, moduleUrl).href));
-    const url = makeModule('const __lmAssets=' + JSON.stringify(assets) + ';\n' + code);
-    const css = document.createElement('style');
-    css.textContent = bundle.css;
-    document.head.append(css);
+    const urls=[], style=element('style',bundle.css);
+    const hostURL=new URL('../../../extensions.js',import.meta.url).href;
     try {
-        await import(url);
-        window.addEventListener('pagehide', e => { if (!e.persisted) URL.revokeObjectURL(worker); });
-    } catch {
-        URL.revokeObjectURL(worker);
-        css.remove();
-        throw Error('start');
-    } finally { URL.revokeObjectURL(url); }
+        for (const {refs,chunks} of bundle.list) {
+            let source=chunks[0];
+            for (const [i,id] of refs.entries()) {
+                const path=id===-1 ? hostURL : urls[id];
+                if (!path) throw Error('package');
+                source+=JSON.stringify(path)+chunks[i+1];
+            }
+            urls.push(URL.createObjectURL(new Blob([source],{type:'text/javascript'})));
+        }
+        document.head.append(style);
+        const main=await import(urls[bundle.entry]);
+        const dispose=await main.started;
+        if (typeof dispose!=='function' || !document.getElementById('tuiqiao-wand')) {
+            dispose?.();
+            throw Error('startup');
+        }
+        // The separate matcher worker needs its module graph for future scans.
+        // Blob URLs live only in this document and expire when it is unloaded.
+    } catch (error) {
+        style.remove();
+        urls.forEach(url=>URL.revokeObjectURL(url));
+        throw error;
+    }
 }
 
-async function mount() {
-    if (document.getElementById('lm-private-entry')) return;
-    const box = document.createElement('div');
-    box.id = 'lm-private-entry';
-    const root = box.attachShadow({mode:'open'});
-    root.innerHTML = `<style>:host{all:initial;color-scheme:light;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#403831}
-*{box-sizing:border-box}
-button,input{font:inherit;color:inherit}
-button{border:0;background:transparent;cursor:pointer;min-height:44px;padding:0 14px;border-radius:8px;font-weight:600}
-button:hover{background:#62564f0e}
-button:disabled{opacity:.65;cursor:wait}
-button:focus-visible{outline:2px solid #62564f;outline-offset:2px}
-svg{width:19px;height:19px;vertical-align:middle}
-#open{display:flex;align-items:center;gap:8px;color:#50443c;background:#fbfaf7;border:1px solid #d9cec4;width:100%;margin:6px 0}
-dialog{position:fixed;inset:0;margin:auto;width:min(368px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;padding:26px;color:#403831;background:#fbfaf7;border:1px solid #d9cec4;border-radius:15px;box-shadow:0 16px 48px #28190f33;font:inherit}
-dialog::backdrop{background:rgba(42,35,30,.42);backdrop-filter:blur(4px)}
-.heading,.seal,#eye,footer{display:flex;align-items:center}
-.heading{gap:11px}
-.seal{justify-content:center;width:36px;height:36px;background:#efe9e2;border-radius:11px;color:#62564f}
-h2{margin:0;font-size:19px;line-height:1.35;font-weight:700;letter-spacing:.02em}
-p{font-size:13px;color:#6e6259;margin:12px 0 21px}
-label{display:block;font-size:13px;font-weight:650;margin-bottom:7px}
-.field{position:relative}
-input{width:100%;height:48px;padding:0 48px 0 12px;border:1px solid #c8b9ae;border-radius:8px;background:white;font-size:16px}
-input:focus{outline:0;border-color:#62564f;box-shadow:0 0 0 3px #62564f26}
-input[aria-invalid=true]{border-color:#ad4537;background:#fff9f7}
-#eye{position:absolute;top:2px;right:2px;width:44px;justify-content:center;padding:0;color:#6e6259}
-#status{min-height:32px;padding-top:6px;color:#a13c2f;font-size:13px}
-footer{justify-content:flex-end;gap:10px;margin-top:6px}
-#later{color:#6e6259}
-#unlock{background:#62564f;color:white;min-width:108px}
-#unlock:hover{background:#4f453f}
-@media(max-width:380px){dialog{padding:21px 16px}footer{justify-content:space-between}}
+function deviceControl(failed) {
+    const info=document.querySelector('#tuiqiao .tqu-area > :last-child > .tqu-pane:last-child');
+    if (!info) return;
+    const note=element('small',failed?'自动解锁设置未保存。下次打开请核对。':'');
+    info.append(note);
+    if (!extensions.extension_settings?.[setting]) return;
+    const clear=element('button','取消自动解锁');
+    clear.type='button';
+    clear.onclick=async()=>{
+        if (!confirm('从酒馆设置移除推敲与旧版词汇映射共用的解锁凭据？下次打开需重新输入密码，同步设置后其他设备也会受影响。')) return;
+        clear.disabled=true;
+        try {
+            await remember(null);
+            clear.remove();
+            note.textContent='已取消自动解锁。下次打开需要密码。';
+        } catch {
+            clear.disabled=false;
+            note.textContent='未能保存，请重试。';
+        }
+    };
+    info.append(clear);
+}
 
-</style>
-      <button type="button" id="open">${lock} 词汇映射 · 输入密码</button>
-      <dialog aria-labelledby="title" aria-describedby="hint">
-        <form novalidate>
-          <div class="heading"><span class="seal">${lock}</span><h2 id="title">解锁词汇映射</h2></div>
-          <p id="hint">首次输入后自动记住。同步酒馆设置后，其他设备也能直接使用。</p>
-          <label for="password">使用密码</label>
-          <div class="field">
-            <input type="password" id="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-describedby="status" required maxlength="256">
-            <button type="button" id="eye" aria-label="显示密码">${eye}</button>
-          </div>
-          <div id="status" role="status" aria-live="polite"></div>
-          <footer><button type="button" id="later">暂不使用</button><button id="unlock" type="submit">解锁</button></footer>
-        </form>
-      </dialog>`;
-    const get = sel => root.querySelector(sel);
-    const dialog = get('dialog'), input = get('input'), reveal = get('#eye'), submit = get('#unlock');
-    const status = get('#status'), later = get('#later'), opener = get('#open');
-    let busy = false, failedStart = false;
-    const hide = () => {
-        input.type = 'password';
-        reveal.innerHTML = eye;
-        reveal.setAttribute('aria-label','显示密码');
-    };
-    function show() {
-        if (dialog.open) return;
-        dialog.showModal();
-        if (!failedStart) input.focus();
-    }
-    const clear = () => { status.textContent = ''; input.removeAttribute('aria-invalid'); };
-    const report = (message, invalid = false) => {
-        status.textContent = message;
-        if (invalid) { input.setAttribute('aria-invalid','true'); input.focus(); input.select(); }
-    };
-    opener.onclick = show;
-    later.onclick = () => dialog.close();
-    dialog.oncancel = e => { if (busy) e.preventDefault(); };
-    dialog.onclose = () => { input.value = ''; hide(); if (!failedStart) clear(); };
-    input.oninput = clear;
-    reveal.onclick = () => {
-        if (input.type === 'password') {
-            input.type = 'text';
-            reveal.innerHTML = closed;
-            reveal.setAttribute('aria-label','隐藏密码');
-        } else hide();
+function mount(menu) {
+    if (document.querySelector('#tuiqiao-gate, #tuiqiao-wand')) return;
+    const gate=element('button'), icon=element('i');
+    gate.id='tuiqiao-gate';
+    gate.type='button';
+    gate.className='list-group-item flex-container flexGap5 interactable';
+    gate.setAttribute('aria-haspopup','dialog');
+    icon.className='fa-solid fa-lock extensionsMenuExtensionButton';
+    icon.setAttribute('aria-hidden','true');
+    gate.append(icon,element('span','推敲'));
+    const dialog=element('dialog'), form=element('form'), title=element('h3','解锁推敲');
+    dialog.id='tuiqiao-unlock';
+    dialog.setAttribute('aria-label','解锁推敲');
+    const label=element('label','插件密码'), input=element('input');
+    input.type='password';
+    input.required=true;
+    input.autocomplete='off';
+    input.spellcheck=false;
+    input.maxLength=1024;
+    label.append(input);
+    const check=element('input'), option=element('label');
+    check.type='checkbox';
+    check.checked=true;
+    option.append(check,' 在酒馆设置中记住解锁');
+    const text=element('small','沿用词汇映射的密码。同步设置与备份也能解锁，请勿公开分享。');
+    const message=element('div'), row=element('div');
+    message.setAttribute('role','status');
+    const close=element('button','取消'), submit=element('button','解锁');
+    close.type='button';
+    submit.type='submit';
+    close.onclick=()=>dialog.close();
+    dialog.onclose=()=>{input.value='';message.textContent='';};
+    dialog.oncancel=e=>{if (submit.disabled) e.preventDefault();};
+    row.append(close,submit);
+    form.append(title,label,option,text,message,row);
+    dialog.append(element('style',"#tuiqiao-unlock {\n  color-scheme: dark;\n  color: var(--SmartThemeBodyColor,#f4f1ea);\n  background: var(--SmartThemeBlurTintColor,#222632);\n  backdrop-filter: blur(24px);\n  border: 1px solid #8888;\n  border-radius: 16px;\n  box-shadow: 0 16px 48px #0005;\n  width: min(22rem, calc(100vw - 24px));\n  max-height: calc(100dvh - 24px);\n  margin: auto;\n  padding: clamp(14px,4vw,22px);\n  box-sizing: border-box;\n  overflow: auto;\n  text-align: left;\n}\n#tuiqiao-unlock::backdrop { background: #090b1277 }\n#tuiqiao-unlock form { display: grid; gap: 12px; min-width: 0 }\n#tuiqiao-unlock h3 { margin: 0 0 4px; color: inherit; font-size: 1.18rem }\n#tuiqiao-unlock label { min-width: 0; line-height: 1.6 }\n#tuiqiao-unlock small { line-height: 1.5; opacity: .88 }\n#tuiqiao-unlock input[type=password] {\n  display: block; width: 100%; min-width: 0; box-sizing: border-box;\n  min-height: 44px; padding: 6px 10px; margin-top: 4px; font-size: 16px;\n  background: #8881; border: 1px solid #888a; border-radius: 8px; color: inherit;\n}\n#tuiqiao-unlock input[type=checkbox] { vertical-align: middle; margin: 0; accent-color: #80bfbe }\n#tuiqiao-unlock [role=status] { font-size: .9rem; line-height: 1.45 }\n#tuiqiao-unlock [role=status]:empty { display: none }\n#tuiqiao-unlock form > div:last-child { display: flex; justify-content: flex-end; gap: 8px }\n#tuiqiao-unlock button { min-height: 44px; padding: 6px 18px; color: inherit; font: inherit; border-radius: 10px; border: 1px solid #8886; background: #8882; cursor: pointer }\n#tuiqiao-unlock button[type=submit] { color: #132427; background: #99d8d1; font-weight: 600 }\n#tuiqiao-unlock button:disabled { opacity: .6; cursor: wait }\n#tuiqiao-unlock :focus-visible { outline: 2px solid currentColor; outline-offset: 2px }\n"),form);
+    document.body.append(dialog);
+    menu.append(gate);
+    gate.onclick=()=>{
+        if (!dialog.open) dialog.showModal();
         input.focus();
     };
     async function attempt(saved) {
-        if (busy || failedStart) return;
-        if (!saved && !input.value) return report('请输入使用密码。', true);
-        busy = true;
-        clear();
-        hide();
-        submit.textContent = '验证中…';
-        submit.disabled = later.disabled = reveal.disabled = input.disabled = true;
-        let error;
+        if (submit.disabled) return;
+        gate.disabled=close.disabled=submit.disabled=input.disabled=check.disabled=true;
+        message.textContent='正在核对安装包…';
         try {
             if (!globalThis.crypto?.subtle) throw Error('crypto');
-            const material = saved || await deriveAccess(input.value);
-            const payload = await decrypt(material);
-            input.value = '';
-            await launch(payload);
-            let remembered = Boolean(saved);
-            if (!saved) {
-                try { await remember(material); remembered = true; } catch { /* one session only */ }
+            const password=input.value;
+            input.value='';
+            const value=saved || await derive(password);
+            const bundle=await decrypt(value);
+            await launch(bundle);
+            let failed=false;
+            if (!saved && check.checked) {
+                try { await remember(value); } catch { failed=true; }
             }
-            addDeviceControl(remembered);
+            deviceControl(failed);
             dialog.close();
-            observer.disconnect();
-            entry.remove();
-            box.remove();
-            return;
-        } catch (e) { error = e.message; }
-        busy = false;
-        failedStart = error === 'start';
-        later.disabled = false;
-        submit.disabled = reveal.disabled = input.disabled = failedStart;
-        submit.textContent = '解锁';
-        if (saved) show();
-        if (failedStart) report('启动未完成，请刷新酒馆后重试。');
-        else if (error === 'password') report(saved ? '已记住的密码不适用，请重新输入。' : '密码不正确，请重新输入。', true);
-        else if (error === 'crypto') report('当前环境不支持解密，请使用安全连接或本机地址。');
-        else report('无法校验安装包，请检查更新或重新安装。');
-    }
-    get('form').onsubmit = event => { event.preventDefault(); return attempt(null); };
-    // A top-layer dialog stays usable even while the extensions drawer is hidden.
-    document.body.append(box);
-    const entry = document.createElement('div');
-    const anchor = entry.attachShadow({mode:'open'});
-    anchor.append(get('style').cloneNode(true), opener);
-    const observer = new MutationObserver(place);
-    function place() {
-        const panel = document.getElementById('extensions_settings');
-        if (panel) {
-            panel.append(entry);
-            observer.disconnect();
-        } else if (!entry.isConnected) {
-            document.body.append(entry);
-            observer.observe(document.body, {childList:true,subtree:true});
+            dialog.remove();
+            gate.remove();
+            if (!saved) document.getElementById('tuiqiao-wand')?.click();
+        } catch (error) {
+            input.value='';
+            const msg={
+                crypto:'当前环境不支持安全解锁。请用 TT、HTTPS 或本机 localhost 打开酒馆。',
+                package:'安装包不完整或版本不匹配。请重新更新并刷新页面。',
+                download:'未能下载安装包，请核对网络后重试。',
+                password:saved?'自动解锁未成功，请重新输入密码。':'密码不正确，请重试。',
+            };
+            message.textContent=msg[error.message] || '无法载入推敲，请检查网络和宿主的模块加载权限。';
+            gate.disabled=close.disabled=submit.disabled=input.disabled=check.disabled=false;
+            if (dialog.open) input.focus();
         }
     }
-    const stored = extension_settings[setting];
-    const saved = typeof stored === 'string' && /^[A-Za-z0-9+/]{43}=$/.test(stored) ? stored : null;
-    place();
-    if (saved) await attempt(saved);
-    else show();
+    form.onsubmit=e=>{e.preventDefault();void attempt(null);};
+    const saved=extensions.extension_settings?.[setting];
+    if (typeof saved==='string' && /^[A-Za-z0-9+/]{43}=$/.test(saved)) void attempt(saved);
 }
-if (document.body) mount();
-else document.addEventListener('DOMContentLoaded', mount, {once:true});
+function init() {
+    const menu=document.getElementById('extensionsMenu');
+    if (menu) return mount(menu);
+    const observer=new MutationObserver(()=>{
+        const parent=document.getElementById('extensionsMenu');
+        if (parent) { observer.disconnect();mount(parent); }
+    });
+    observer.observe(document.body,{subtree:true,childList:true});
+}
+if (document.body) init();
+else document.addEventListener('DOMContentLoaded',init,{once:true});

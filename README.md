@@ -1,15 +1,35 @@
-# 词汇映射 · Lexicon Mapping TT
+# 推敲
 
-**仅供个人自用，谢绝他人拉取。**
+**0.25.0 手机联测版** · 适用于 SillyTavern 和 TauriTavern，沿用「词汇映射」的解锁密码。仅供受邀的个人用户非商业测试，请勿公开分享密码或酒馆设置。
 
-本仓库提供密码解锁的非商业修改版。首次解锁后，凭据保存在酒馆扩展设置。同步完整设置后，其他设备可自动解锁。请妥善保管同步数据和备份，切勿公开分享。要取消自动解锁，请打开工具页的版本信息。关闭弹窗后，可从扩展设置重新打开。请勿在议题中提交密码或聊天内容。
+推敲按规则找出正文中需要斟酌的词句，只把命中片段和必要语境交给你选的模型。你可以对照改动、锁定想保留的句子，或在楼层中撤回。正文改写、自动触发和提前改写默认都关闭。
 
-原作者 [The-Veridis-Lion](https://github.com/The-Veridis-Lion) · [原项目 GitHub](https://github.com/The-Veridis-Lion/Veridis-Rewrite) · [Discord](https://discord.com/channels/1134557553011998840/1488671923776000020)
+## 安装与旧版更新
+
+1. 首次安装时，在酒馆「扩展 → 安装扩展」中粘贴 `https://github.com/qiyuebuyuan1993/ST-TuiQiao`。安装后刷新页面。请使用 TT、HTTPS 或本机 localhost，普通局域网 HTTP 页面可能无法解锁。
+2. 已安装词汇映射 3.6.5 的用户，请**先导出旧规则集并备份聊天**，再尝试在原扩展上更新。仓库已更名，旧目录仍可加载。推敲独立编号为 0.25.0。若客户端没有提供更新，请先停用旧扩展，再按新地址安装。避免同时启用两份。
+3. 打开输入区的魔法棒，点「推敲」。若酒馆已保存旧版解锁凭据，可直接进入。手动解锁时可取消勾选「在酒馆设置中记住解锁」。在推敲「设置」可取消自动解锁，下次打开时生效。与旧版共用的凭据会随完整酒馆设置同步，拿到该设置或备份的人也能解锁。
+4. 旧规则、模型连接和历史记录不会自动迁入。「规则集」页的「导入 JSON」和「导出原件」位于绑定区上方。导入后在当前角色卡、酒馆预设或全局默认一行点「绑定所选」。三者按这个顺序优先。规则库存放在当前设备的站点数据中，清理前请先导出。
+
+## 在测试聊天里试用
+
+- 在「范围」设置正文标签，例如 `content`，把不希望送给模型的内容放进排除标签，例如 `note`。用试贴功能核对范围。
+- 在「API 接口」选择 API 管理器或填写兼容接口。轻量模型每批只改写一次，强模型可单独配置来协助编辑规则。换页刷新后需重新配置连接。程序规则完整保留，暂不执行。
+- 打开「设置 → 启用 AI 改写」后先试手动改写。可选「自动触发」和「正文标签闭合后提前改写」。提前改写会在正文闭合时发起请求，整条回复结束后核对通过才写回。翻看旧页不会触发新请求。
+- 在楼层核对原改对照、受保护的旁注和撤回后的正文。遇到失败请保留现场，可复制诊断反馈。只需提供宿主版本、手机系统、操作步骤和诊断，请勿发送聊天、私人预设、接口密钥或解锁信息。
+
+这是手机联测版。桌面端已用合成聊天和本机回放验证，实体手机和真实模型长文质量仍在验收。
 
 ## 最近两版更新
 
-- 3.6.5 · 修复删除翻页后透视显示旧页记录、翻页后正文错位，以及同名聊天误存。停止深度净化后不再提交新保存，遇到并发编辑或回复未载入会提示核对。
-- 3.6.4 · 修复保护段两侧和指定标签内的程序替换。AI 漏回时只补发缺失编号，仍缺的保留原文。诊断可区分原样返回、漏回、接口拒绝和网络失败。
+- 0.25.0 · 沿用词汇映射密码，从魔法棒解锁推敲。请导入规则集并重新绑定，配置模型，正文改写默认关闭。改写后核对宿主存档，重试保存不再请求模型。程序规则暂不执行。
+- 0.24.0 · 魔法棒菜单只保留一个「推敲」入口，直接打开工作区。移除扩展设置抽屉。程序规则暂不执行。
+
+## 来源与修改
+
+原作者 [The-Veridis-Lion](https://github.com/The-Veridis-Lion) · [原项目 GitHub](https://github.com/The-Veridis-Lion/Veridis-Rewrite) · [原项目 Discord](https://discord.com/channels/1134557553011998840/1488671923776000020)
+
+本版以 Veridis Rewrite 为来源，参考词汇映射 3.6.5 的规则格式与协作约定，重构了工作区、分批改写、保护、透视与撤回。原版本及其第三方许可保留在 Git 提交历史中。
 
 ## 许可与版权
 
@@ -21,78 +41,3 @@
 - **禁止在中国大陆社交媒体平台传播**：不得将本插件原版、修改版或重新打包版本发布、转载、上传或分发至面向中国大陆地区运营的社交媒体、内容社区及类似公开传播平台。
 - **不得通过修改规避许可限制**：对插件进行改名、换皮、简单删改、重新打包或其他形式的修改，不会解除上述非商业、署名及传播限制。
 - **预设修改与分享欢迎**：仅针对插件使用的规则预设、AI 预设等独立预设文件，可以自由修改与分享，无需遵守“禁止直接二传插件本体”和“修改后二传需署名”的限制；但**不得将插件本体或其代码作为预设的一部分重新分发，且商业使用限制仍然适用**。
-
-
-## 第三方许可
-
-### pinyin-pro
-
-MIT License
-
-Copyright (c) 2022-present zh-lx
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-### sql.js
-
-MIT license
-===========
-
-Copyright (c) 2017 sql.js authors (see AUTHORS)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-
-# Some portions of the Makefile taken from:
-Copyright 2017 Ryusei Yamaguchi
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
