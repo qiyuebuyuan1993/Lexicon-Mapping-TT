@@ -26,7 +26,47 @@ function wandEntry(id, glyph, label) {
     return entry;
 }
 
-const version='0.26.0', digest='af75ee5052fe970df86f68c2ab0e7351b35c63d193c6cbed5489eda6c34abcc4';
+function dismissOnBackdrop(dialog, dismiss = () => dialog.close()) {
+    let start;
+    const reset = () => { start = null; };
+    function outside(event) {
+        if (!dialog.open || event.target !== dialog)
+            return false;
+        const rect = dialog.getBoundingClientRect();
+        return event.clientX < rect.left || event.clientX >= rect.right ||
+            event.clientY < rect.top || event.clientY >= rect.bottom;
+    }
+    dialog.addEventListener('pointerdown', event => {
+        reset();
+        if (event.isPrimary && event.button === 0 && outside(event)) {
+            start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        }
+    }, true);
+    function track(event) {
+        if (start && (start.id !== event.pointerId || !outside(event)
+            || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10))
+            reset();
+    }
+    dialog.addEventListener('pointermove', track, true);
+    dialog.addEventListener('pointerup', event => {
+        track(event);
+        if (start)
+            start.released = true;
+    }, true);
+    dialog.addEventListener('pointercancel', reset);
+    dialog.addEventListener('close', reset);
+    dialog.addEventListener('click', event => {
+        const ready = start?.released;
+        reset();
+        if (!ready || event.defaultPrevented || event.button !== 0 || !outside(event))
+            return;
+        event.preventDefault();
+        event.stopPropagation();
+        dismiss();
+    });
+}
+
+const version='0.27.0', digest='7f9158ff46427e517b7c7c13f4de484665979cc32810dc465d0b99e6c488af82';
 const setting='lexiconMappingAccessV1';
 const utf8=new TextEncoder();
 const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
@@ -88,12 +128,13 @@ async function decrypt(value) {
 
 async function launch(bundle) {
     const urls=[], style=element('style',bundle.css);
+    const usersURL=new URL('../../../user.js',import.meta.url).href;
     const hostURL=new URL('../../../extensions.js',import.meta.url).href;
     try {
         for (const {refs,chunks} of bundle.list) {
             let source=chunks[0];
             for (const [i,id] of refs.entries()) {
-                const path=id===-1 ? hostURL : urls[id];
+                const path=id===-1 ? hostURL : id===-2 ? usersURL : urls[id];
                 if (!path) throw Error('package');
                 source+=JSON.stringify(path)+chunks[i+1];
             }
@@ -163,11 +204,12 @@ function mount(menu) {
     close.type='button';
     submit.type='submit';
     close.onclick=()=>dialog.close();
+    dismissOnBackdrop(dialog,()=>{ if (!submit.disabled) dialog.close(); });
     dialog.onclose=()=>{input.value='';message.textContent='';};
     dialog.oncancel=e=>{if (submit.disabled) e.preventDefault();};
     row.append(close,submit);
     form.append(title,label,option,text,message,row);
-    dialog.append(element('style',"#tuiqiao-gate:focus-visible { outline:2px solid currentColor; outline-offset:-2px }\n#tuiqiao-unlock {\n  color-scheme: dark;\n  color: #fffefa;\n  background: #22334c;\n  font: 14px/1.55 system-ui,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;\n  text-shadow: none;\n  border: 1px solid #8888;\n  border-radius: 16px;\n  box-shadow: 0 16px 48px #0005;\n  width: min(22rem, calc(100vw - 24px));\n  max-height: calc(100dvh - 24px);\n  margin: auto;\n  padding: clamp(14px,4vw,22px);\n  box-sizing: border-box;\n  overflow: auto;\n  text-align: left;\n}\n#tuiqiao-unlock::backdrop { background: #090b1277 }\n#tuiqiao-unlock form { display: grid; gap: 12px; min-width: 0 }\n#tuiqiao-unlock h3 { margin: 0 0 4px; color: #ebc584; font-size: 1.18rem }\n#tuiqiao-unlock label { min-width: 0; line-height: 1.6 }\n#tuiqiao-unlock small { line-height: 1.5; opacity: .88 }\n#tuiqiao-unlock input[type=password] {\n  display: block; width: 100%; min-width: 0; box-sizing: border-box;\n  min-height: 44px; padding: 6px 10px; margin-top: 4px; font-size: 16px;\n  background: #171e2a !important; border: 1px solid #888a !important; border-radius: 8px !important; color: #fffefa !important;\n}\n#tuiqiao-unlock input[type=checkbox] { vertical-align: middle; margin: 0; accent-color: #ebc584 }\n#tuiqiao-unlock [role=status] { font-size: .9rem; line-height: 1.45 }\n#tuiqiao-unlock [role=status]:empty { display: none }\n#tuiqiao-unlock form > div:last-child { display: flex; justify-content: flex-end; gap: 8px }\n#tuiqiao-unlock button { min-height: 44px; padding: 6px 18px; color: inherit; font: inherit; border-radius: 10px; border: 1px solid #8886; background: #8882; cursor: pointer }\n#tuiqiao-unlock button[type=submit] { color: #22334c; background: #ebc584; font-weight: 600 }\n#tuiqiao-unlock button:disabled { opacity: .6; cursor: wait }\n#tuiqiao-unlock :focus-visible { outline: 2px solid currentColor; outline-offset: 2px }\n"),form);
+    dialog.append(element('style',"#tuiqiao-gate:focus-visible { outline:2px solid currentColor; outline-offset:-2px }\n#tuiqiao-unlock {\n  color-scheme: dark;\n  color: #fffefa;\n  background: #22334c;\n  font: 14px/1.55 system-ui,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;\n  text-shadow: none;\n  border: 1px solid #8888;\n  border-radius: 16px;\n  box-shadow: 0 16px 48px #0005;\n  width: min(22rem, calc(100vw - 24px));\n  max-height: calc(100dvh - 24px);\n  margin: auto;\n  padding: clamp(14px,4vw,22px);\n  box-sizing: border-box;\n  overflow: auto;\n  text-align: left;\n}\n#tuiqiao-unlock::backdrop { background: #090b1277 }\n#tuiqiao-unlock form { display: grid; gap: 12px; min-width: 0 }\n#tuiqiao-unlock h3 { margin: 0 0 4px; color: #ebc584; font-size: 1.18rem }\n#tuiqiao-unlock label { min-width: 0; line-height: 1.6 }\n#tuiqiao-unlock small { line-height: 1.5; opacity: .88 }\n#tuiqiao-unlock input[type=password] {\n  display: block; width: 100%; min-width: 0; box-sizing: border-box;\n  min-height: 44px; padding: 6px 10px; margin-top: 4px; font-size: 16px;\n  background: #171e2a !important; border: 1px solid #888a !important; border-radius: 8px !important; color: #fffefa !important;\n}\n#tuiqiao-unlock input[type=checkbox] { vertical-align: middle; margin: 0; accent-color: #ebc584; appearance:auto !important; box-shadow:none !important; filter:none !important }\n#tuiqiao-unlock input[type=checkbox]::before, #tuiqiao-unlock input[type=checkbox]::after { content:none !important; display:none !important }\n#tuiqiao-unlock [role=status] { font-size: .9rem; line-height: 1.45 }\n#tuiqiao-unlock [role=status]:empty { display: none }\n#tuiqiao-unlock form > div:last-child { display: flex; justify-content: flex-end; gap: 8px }\n#tuiqiao-unlock button { min-height: 44px; padding: 6px 18px; color: inherit; font: inherit; border-radius: 10px; border: 1px solid #8886; background: #8882; cursor: pointer }\n#tuiqiao-unlock button[type=submit] { color: #22334c; background: #ebc584; font-weight: 600 }\n#tuiqiao-unlock button:disabled { opacity: .6; cursor: wait }\n#tuiqiao-unlock :focus-visible { outline: 2px solid currentColor; outline-offset: 2px }\n"),form);
     document.body.append(dialog);
     menu.append(gate);
     gate.onclick=()=>{
