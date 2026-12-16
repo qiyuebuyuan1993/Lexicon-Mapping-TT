@@ -98,7 +98,11 @@ function dismissOnBackdrop(dialog, dismiss = () => dialog.close()) {
     });
 }
 
-const version='0.31.0', digest='5a06aebd51bcd870b834f34869b428e238a89925ab45b85e35cac910da486535';
+export function tuiqiaoRequest(root, url, init) {
+    return root.fetch(url, init);
+}
+
+const version='0.32.0', digest='74ddfb8a9c9b087d1a64615e0f67a2ac518176f370fd44245ada750b8b3db746';
 const setting='lexiconMappingAccessV1';
 const utf8=new TextEncoder();
 const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
@@ -167,7 +171,7 @@ async function launch(bundle) {
         for (const {refs,chunks} of bundle.list) {
             let source=chunks[0];
             for (const [i,id] of refs.entries()) {
-                const path=id===-1 ? hostURL : id===-2 ? usersURL : id===-3 ? libURL : urls[id];
+                const path=id===-1 ? hostURL : id===-2 ? usersURL : id===-3 ? libURL : id===-4 ? import.meta.url : urls[id];
                 if (!path) throw Error('package');
                 source+=JSON.stringify(path)+chunks[i+1];
             }
