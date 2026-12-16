@@ -98,7 +98,7 @@ function dismissOnBackdrop(dialog, dismiss = () => dialog.close()) {
     });
 }
 
-const version='0.30.0', digest='80303d89ab4887172d6891b4bc2823433ac5fe68453b4de53619de52d947ed37';
+const version='0.31.0', digest='5a06aebd51bcd870b834f34869b428e238a89925ab45b85e35cac910da486535';
 const setting='lexiconMappingAccessV1';
 const utf8=new TextEncoder();
 const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
