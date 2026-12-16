@@ -98,7 +98,7 @@ function dismissOnBackdrop(dialog, dismiss = () => dialog.close()) {
     });
 }
 
-const version='0.29.0', digest='5d8d74b19c006b1371cf6e19f86bc945c57a1ff92e1e028bc14aae9aabbb6e7c';
+const version='0.30.0', digest='80303d89ab4887172d6891b4bc2823433ac5fe68453b4de53619de52d947ed37';
 const setting='lexiconMappingAccessV1';
 const utf8=new TextEncoder();
 const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
@@ -214,7 +214,7 @@ function deviceControl(failed) {
 
 function mount(menu) {
     if (document.querySelector('#tuiqiao-gate, #tuiqiao-wand')) return;
-    const gate=wandEntry('tuiqiao-gate','fa-lock','推敲',menu);
+    const gate=wandEntry('tuiqiao-gate','fa-lock','推敲·AI改写',menu);
     gate.setAttribute('aria-controls','tuiqiao-unlock');
     const dialog=element('dialog'), form=element('form'), title=element('h3','解锁推敲');
     dialog.id='tuiqiao-unlock';
