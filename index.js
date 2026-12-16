@@ -23,8 +23,38 @@ function wandEntry(id, glyph, label, menu) {
         if (!event.repeat && !entry.disabled)
             entry.click();
     });
-    if (menu)
-        (menu.querySelector('#data_bank_wand_container') ?? menu).append(entry);
+    if (!menu)
+        return entry;
+    const gate = id === 'tuiqiao-wand' && menu.querySelector('#tuiqiao-gate');
+    const bank = () => menu.querySelector('#data_bank_wand_container');
+    function place(slot) {
+        if (gate && gate.parentElement === slot)
+            gate.before(entry);
+        else
+            slot.append(entry);
+    }
+    const slot = bank();
+    if (slot)
+        place(slot);
+    else {
+        const native = menu.querySelector('#manageAttachments');
+        if (gate && menu.contains(gate))
+            gate.before(entry);
+        else if (native)
+            native.after(entry);
+        else
+            menu.prepend(entry);
+        const pending = new MutationObserver(() => {
+            const target = bank();
+            if (!menu.contains(entry))
+                pending.disconnect();
+            else if (target) {
+                pending.disconnect();
+                place(target);
+            }
+        });
+        pending.observe(menu, { childList: true, subtree: true });
+    }
     return entry;
 }
 
@@ -68,7 +98,7 @@ function dismissOnBackdrop(dialog, dismiss = () => dialog.close()) {
     });
 }
 
-const version='0.28.0', digest='38674b5be2eb6496e956d23e522659ebc46b8e0d58c579a603c56e08b8876868';
+const version='0.29.0', digest='5d8d74b19c006b1371cf6e19f86bc945c57a1ff92e1e028bc14aae9aabbb6e7c';
 const setting='lexiconMappingAccessV1';
 const utf8=new TextEncoder();
 const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
