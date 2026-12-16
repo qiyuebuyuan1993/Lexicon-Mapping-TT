@@ -2,7 +2,7 @@
 import * as extensions from '../../../extensions.js';
 import * as host from '../../../../script.js';
 
-function wandEntry(id, glyph, label) {
+function wandEntry(id, glyph, label, menu) {
     const entry = document.createElement('div');
     entry.id = id;
     entry.className = 'list-group-item flex-container flexGap5 interactable';
@@ -23,6 +23,8 @@ function wandEntry(id, glyph, label) {
         if (!event.repeat && !entry.disabled)
             entry.click();
     });
+    if (menu)
+        (menu.querySelector('#data_bank_wand_container') ?? menu).append(entry);
     return entry;
 }
 
@@ -66,7 +68,7 @@ function dismissOnBackdrop(dialog, dismiss = () => dialog.close()) {
     });
 }
 
-const version='0.27.0', digest='7f9158ff46427e517b7c7c13f4de484665979cc32810dc465d0b99e6c488af82';
+const version='0.28.0', digest='38674b5be2eb6496e956d23e522659ebc46b8e0d58c579a603c56e08b8876868';
 const setting='lexiconMappingAccessV1';
 const utf8=new TextEncoder();
 const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
@@ -128,13 +130,14 @@ async function decrypt(value) {
 
 async function launch(bundle) {
     const urls=[], style=element('style',bundle.css);
+    const libURL=new URL('../../../../lib.js',import.meta.url).href;
     const usersURL=new URL('../../../user.js',import.meta.url).href;
     const hostURL=new URL('../../../extensions.js',import.meta.url).href;
     try {
         for (const {refs,chunks} of bundle.list) {
             let source=chunks[0];
             for (const [i,id] of refs.entries()) {
-                const path=id===-1 ? hostURL : id===-2 ? usersURL : urls[id];
+                const path=id===-1 ? hostURL : id===-2 ? usersURL : id===-3 ? libURL : urls[id];
                 if (!path) throw Error('package');
                 source+=JSON.stringify(path)+chunks[i+1];
             }
@@ -181,7 +184,7 @@ function deviceControl(failed) {
 
 function mount(menu) {
     if (document.querySelector('#tuiqiao-gate, #tuiqiao-wand')) return;
-    const gate=wandEntry('tuiqiao-gate','fa-lock','推敲');
+    const gate=wandEntry('tuiqiao-gate','fa-lock','推敲',menu);
     gate.setAttribute('aria-controls','tuiqiao-unlock');
     const dialog=element('dialog'), form=element('form'), title=element('h3','解锁推敲');
     dialog.id='tuiqiao-unlock';
@@ -211,7 +214,6 @@ function mount(menu) {
     form.append(title,label,option,text,message,row);
     dialog.append(element('style',"#tuiqiao-gate:focus-visible { outline:2px solid currentColor; outline-offset:-2px }\n#tuiqiao-unlock {\n  color-scheme: dark;\n  color: #fffefa;\n  background: #22334c;\n  font: 14px/1.55 system-ui,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;\n  text-shadow: none;\n  border: 1px solid #8888;\n  border-radius: 16px;\n  box-shadow: 0 16px 48px #0005;\n  width: min(22rem, calc(100vw - 24px));\n  max-height: calc(100dvh - 24px);\n  margin: auto;\n  padding: clamp(14px,4vw,22px);\n  box-sizing: border-box;\n  overflow: auto;\n  text-align: left;\n}\n#tuiqiao-unlock::backdrop { background: #090b1277 }\n#tuiqiao-unlock form { display: grid; gap: 12px; min-width: 0 }\n#tuiqiao-unlock h3 { margin: 0 0 4px; color: #ebc584; font-size: 1.18rem }\n#tuiqiao-unlock label { min-width: 0; line-height: 1.6 }\n#tuiqiao-unlock small { line-height: 1.5; opacity: .88 }\n#tuiqiao-unlock input[type=password] {\n  display: block; width: 100%; min-width: 0; box-sizing: border-box;\n  min-height: 44px; padding: 6px 10px; margin-top: 4px; font-size: 16px;\n  background: #171e2a !important; border: 1px solid #888a !important; border-radius: 8px !important; color: #fffefa !important;\n}\n#tuiqiao-unlock input[type=checkbox] { vertical-align: middle; margin: 0; accent-color: #ebc584; appearance:auto !important; box-shadow:none !important; filter:none !important }\n#tuiqiao-unlock input[type=checkbox]::before, #tuiqiao-unlock input[type=checkbox]::after { content:none !important; display:none !important }\n#tuiqiao-unlock [role=status] { font-size: .9rem; line-height: 1.45 }\n#tuiqiao-unlock [role=status]:empty { display: none }\n#tuiqiao-unlock form > div:last-child { display: flex; justify-content: flex-end; gap: 8px }\n#tuiqiao-unlock button { min-height: 44px; padding: 6px 18px; color: inherit; font: inherit; border-radius: 10px; border: 1px solid #8886; background: #8882; cursor: pointer }\n#tuiqiao-unlock button[type=submit] { color: #22334c; background: #ebc584; font-weight: 600 }\n#tuiqiao-unlock button:disabled { opacity: .6; cursor: wait }\n#tuiqiao-unlock :focus-visible { outline: 2px solid currentColor; outline-offset: 2px }\n"),form);
     document.body.append(dialog);
-    menu.append(gate);
     gate.onclick=()=>{
         if (gate.disabled) return;
         if (!dialog.open) dialog.showModal();
