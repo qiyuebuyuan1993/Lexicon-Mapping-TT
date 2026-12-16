@@ -2,7 +2,31 @@
 import * as extensions from '../../../extensions.js';
 import * as host from '../../../../script.js';
 
-const version='0.25.0', digest='81cbda6a4f6f2e1a8ad24021b2f5fec8e88ddaf2f991d3b424798300ca9ac257';
+function wandEntry(id, glyph, label) {
+    const entry = document.createElement('div');
+    entry.id = id;
+    entry.className = 'list-group-item flex-container flexGap5 interactable';
+    entry.setAttribute('role', 'button');
+    entry.setAttribute('aria-haspopup', 'dialog');
+    entry.tabIndex = 0;
+    const icon = document.createElement('div');
+    icon.className = 'fa-solid ' + glyph + ' extensionsMenuExtensionButton';
+    icon.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span');
+    name.textContent = label;
+    entry.append(icon, name);
+    entry.addEventListener('keydown', event => {
+        if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' '))
+            return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat && !entry.disabled)
+            entry.click();
+    });
+    return entry;
+}
+
+const version='0.26.0', digest='af75ee5052fe970df86f68c2ab0e7351b35c63d193c6cbed5489eda6c34abcc4';
 const setting='lexiconMappingAccessV1';
 const utf8=new TextEncoder();
 const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
@@ -116,14 +140,8 @@ function deviceControl(failed) {
 
 function mount(menu) {
     if (document.querySelector('#tuiqiao-gate, #tuiqiao-wand')) return;
-    const gate=element('button'), icon=element('i');
-    gate.id='tuiqiao-gate';
-    gate.type='button';
-    gate.className='list-group-item flex-container flexGap5 interactable';
-    gate.setAttribute('aria-haspopup','dialog');
-    icon.className='fa-solid fa-lock extensionsMenuExtensionButton';
-    icon.setAttribute('aria-hidden','true');
-    gate.append(icon,element('span','推敲'));
+    const gate=wandEntry('tuiqiao-gate','fa-lock','推敲');
+    gate.setAttribute('aria-controls','tuiqiao-unlock');
     const dialog=element('dialog'), form=element('form'), title=element('h3','解锁推敲');
     dialog.id='tuiqiao-unlock';
     dialog.setAttribute('aria-label','解锁推敲');
@@ -149,16 +167,18 @@ function mount(menu) {
     dialog.oncancel=e=>{if (submit.disabled) e.preventDefault();};
     row.append(close,submit);
     form.append(title,label,option,text,message,row);
-    dialog.append(element('style',"#tuiqiao-unlock {\n  color-scheme: dark;\n  color: var(--SmartThemeBodyColor,#f4f1ea);\n  background: var(--SmartThemeBlurTintColor,#222632);\n  backdrop-filter: blur(24px);\n  border: 1px solid #8888;\n  border-radius: 16px;\n  box-shadow: 0 16px 48px #0005;\n  width: min(22rem, calc(100vw - 24px));\n  max-height: calc(100dvh - 24px);\n  margin: auto;\n  padding: clamp(14px,4vw,22px);\n  box-sizing: border-box;\n  overflow: auto;\n  text-align: left;\n}\n#tuiqiao-unlock::backdrop { background: #090b1277 }\n#tuiqiao-unlock form { display: grid; gap: 12px; min-width: 0 }\n#tuiqiao-unlock h3 { margin: 0 0 4px; color: inherit; font-size: 1.18rem }\n#tuiqiao-unlock label { min-width: 0; line-height: 1.6 }\n#tuiqiao-unlock small { line-height: 1.5; opacity: .88 }\n#tuiqiao-unlock input[type=password] {\n  display: block; width: 100%; min-width: 0; box-sizing: border-box;\n  min-height: 44px; padding: 6px 10px; margin-top: 4px; font-size: 16px;\n  background: #8881; border: 1px solid #888a; border-radius: 8px; color: inherit;\n}\n#tuiqiao-unlock input[type=checkbox] { vertical-align: middle; margin: 0; accent-color: #80bfbe }\n#tuiqiao-unlock [role=status] { font-size: .9rem; line-height: 1.45 }\n#tuiqiao-unlock [role=status]:empty { display: none }\n#tuiqiao-unlock form > div:last-child { display: flex; justify-content: flex-end; gap: 8px }\n#tuiqiao-unlock button { min-height: 44px; padding: 6px 18px; color: inherit; font: inherit; border-radius: 10px; border: 1px solid #8886; background: #8882; cursor: pointer }\n#tuiqiao-unlock button[type=submit] { color: #132427; background: #99d8d1; font-weight: 600 }\n#tuiqiao-unlock button:disabled { opacity: .6; cursor: wait }\n#tuiqiao-unlock :focus-visible { outline: 2px solid currentColor; outline-offset: 2px }\n"),form);
+    dialog.append(element('style',"#tuiqiao-gate:focus-visible { outline:2px solid currentColor; outline-offset:-2px }\n#tuiqiao-unlock {\n  color-scheme: dark;\n  color: #fffefa;\n  background: #22334c;\n  font: 14px/1.55 system-ui,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;\n  text-shadow: none;\n  border: 1px solid #8888;\n  border-radius: 16px;\n  box-shadow: 0 16px 48px #0005;\n  width: min(22rem, calc(100vw - 24px));\n  max-height: calc(100dvh - 24px);\n  margin: auto;\n  padding: clamp(14px,4vw,22px);\n  box-sizing: border-box;\n  overflow: auto;\n  text-align: left;\n}\n#tuiqiao-unlock::backdrop { background: #090b1277 }\n#tuiqiao-unlock form { display: grid; gap: 12px; min-width: 0 }\n#tuiqiao-unlock h3 { margin: 0 0 4px; color: #ebc584; font-size: 1.18rem }\n#tuiqiao-unlock label { min-width: 0; line-height: 1.6 }\n#tuiqiao-unlock small { line-height: 1.5; opacity: .88 }\n#tuiqiao-unlock input[type=password] {\n  display: block; width: 100%; min-width: 0; box-sizing: border-box;\n  min-height: 44px; padding: 6px 10px; margin-top: 4px; font-size: 16px;\n  background: #171e2a !important; border: 1px solid #888a !important; border-radius: 8px !important; color: #fffefa !important;\n}\n#tuiqiao-unlock input[type=checkbox] { vertical-align: middle; margin: 0; accent-color: #ebc584 }\n#tuiqiao-unlock [role=status] { font-size: .9rem; line-height: 1.45 }\n#tuiqiao-unlock [role=status]:empty { display: none }\n#tuiqiao-unlock form > div:last-child { display: flex; justify-content: flex-end; gap: 8px }\n#tuiqiao-unlock button { min-height: 44px; padding: 6px 18px; color: inherit; font: inherit; border-radius: 10px; border: 1px solid #8886; background: #8882; cursor: pointer }\n#tuiqiao-unlock button[type=submit] { color: #22334c; background: #ebc584; font-weight: 600 }\n#tuiqiao-unlock button:disabled { opacity: .6; cursor: wait }\n#tuiqiao-unlock :focus-visible { outline: 2px solid currentColor; outline-offset: 2px }\n"),form);
     document.body.append(dialog);
     menu.append(gate);
     gate.onclick=()=>{
+        if (gate.disabled) return;
         if (!dialog.open) dialog.showModal();
         input.focus();
     };
     async function attempt(saved) {
         if (submit.disabled) return;
         gate.disabled=close.disabled=submit.disabled=input.disabled=check.disabled=true;
+        gate.setAttribute('aria-disabled','true');
         message.textContent='正在核对安装包…';
         try {
             if (!globalThis.crypto?.subtle) throw Error('crypto');
@@ -186,6 +206,7 @@ function mount(menu) {
             };
             message.textContent=msg[error.message] || '无法载入推敲，请检查网络和宿主的模块加载权限。';
             gate.disabled=close.disabled=submit.disabled=input.disabled=check.disabled=false;
+            gate.removeAttribute('aria-disabled');
             if (dialog.open) input.focus();
         }
     }
