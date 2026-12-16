@@ -102,7 +102,7 @@ export function tuiqiaoRequest(root, url, init) {
     return root.fetch(url, init);
 }
 
-const version='0.34.0', digest='e3b9dac56766a1c8b47d6e415a9811e2cea4bd6232d1cf3ddbfa339f5590c5fd';
+const version='0.35.0', digest='ca9a7f2824a38153098ee87edc3e705484dc83b2c51dd17fcf2b4bcc98dcd3c8';
 const setting='lexiconMappingAccessV1';
 const utf8=new TextEncoder();
 const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
@@ -179,6 +179,7 @@ async function launch(bundle) {
         }
         document.head.append(style);
         const main=await import(urls[bundle.entry]);
+        main.registerBundleScripts(urls,import.meta.url);
         const dispose=await main.started;
         if (typeof dispose!=='function' || !document.getElementById('tuiqiao-wand')) {
             dispose?.();
