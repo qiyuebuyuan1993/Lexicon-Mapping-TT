@@ -102,7 +102,7 @@ export function tuiqiaoRequest(root, url, init) {
     return root.fetch(url, init);
 }
 
-const version='0.33.0', digest='53ac4de6421e4fc2d745d6ce17e5c66d328b2005678a8df0e3d4854ddbd03f9c';
+const version='0.34.0', digest='e3b9dac56766a1c8b47d6e415a9811e2cea4bd6232d1cf3ddbfa339f5590c5fd';
 const setting='lexiconMappingAccessV1';
 const utf8=new TextEncoder();
 const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
@@ -171,7 +171,7 @@ async function launch(bundle) {
         for (const {refs,chunks} of bundle.list) {
             let source=chunks[0];
             for (const [i,id] of refs.entries()) {
-                const path=id===-1 ? hostURL : id===-2 ? usersURL : id===-3 ? libURL : id===-4 ? import.meta.url : urls[id];
+                const path=id===-1 ? hostURL : id===-2 ? usersURL : id===-3 ? libURL : id===-4 ? import.meta.url : id===-5 ? new URL('../../../../script.js',import.meta.url).href : urls[id];
                 if (!path) throw Error('package');
                 source+=JSON.stringify(path)+chunks[i+1];
             }
@@ -218,7 +218,7 @@ function deviceControl(failed) {
 
 function mount(menu) {
     if (document.querySelector('#tuiqiao-gate, #tuiqiao-wand')) return;
-    const gate=wandEntry('tuiqiao-gate','fa-lock','推敲·AI改写',menu);
+    const gate=wandEntry('tuiqiao-gate','fa-lock','推敲 · AI改写',menu);
     gate.setAttribute('aria-controls','tuiqiao-unlock');
     const dialog=element('dialog'), form=element('form'), title=element('h3','解锁推敲');
     dialog.id='tuiqiao-unlock';
