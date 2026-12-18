@@ -102,7 +102,7 @@ export function tuiqiaoRequest(root, url, init) {
     return root.fetch(url, init);
 }
 
-const version='0.52.0', digest='8ef8897d5a9e9088a8a362a4a2de941d91c30d767d53d2fd806287394d4f9bf6';
+const version='0.53.0', digest='e8a9c7156f8c07dc55805b2e7388670ad3cbfc38c9033a035e5087a3afca2998';
 const setting='lexiconMappingAccessV1';
 const utf8=new TextEncoder();
 const bytes=value=>Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));
